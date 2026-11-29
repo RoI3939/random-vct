@@ -1,0 +1,478 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VCT Random Match Viewer</title>
+
+<style>
+:root {
+  --bg: #0f1419;
+  --panel: #1a2332;
+  --panel2: #202c3d;
+  --text: #e7ecf3;
+  --muted: #8b9bb4;
+  --accent: #ff4655;
+  --line: #2a3544;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, "Meiryo", sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 45px 16px;
+}
+
+.container {
+  width: 100%;
+  max-width: 650px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.logo {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 5px;
+}
+
+h1 {
+  font-size: 30px;
+  margin: 12px 0;
+  letter-spacing: 2px;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 28px;
+  box-shadow: 0 15px 40px #0005;
+}
+
+.event {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 28px;
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.team {
+  font-size: clamp(15px, 3vw, 21px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.vs {
+  color: var(--accent);
+  font-weight: 900;
+  font-size: 19px;
+}
+
+.score {
+  text-align: center;
+  font-size: 52px;
+  font-weight: 900;
+  margin: 22px 0 30px;
+}
+
+.score span {
+  color: var(--accent);
+}
+
+.section-title {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.info {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.info-label {
+  color: var(--muted);
+}
+
+.map-list {
+  margin-top: 28px;
+}
+
+.map-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  padding: 14px 10px;
+  background: var(--panel2);
+  margin-bottom: 7px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.map-name {
+  font-weight: bold;
+}
+
+.map-score {
+  text-align: center;
+  font-weight: 800;
+}
+
+.map-winner {
+  text-align: right;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+button, .vlr-link {
+  display: block;
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+button {
+  background: var(--accent);
+  color: white;
+}
+
+button:hover {
+  filter: brightness(1.15);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.vlr-link {
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.vlr-link:hover {
+  border-color: var(--accent);
+}
+
+#status {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 20px 0;
+}
+
+.hidden {
+  display: none;
+}
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 30px;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 20px 15px;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  .score {
+    font-size: 42px;
+  }
+
+  .map-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .map-winner {
+    display: none;
+  }
+}
+
+.team-logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+@media (max-width: 600px) {
+  .team-logo {
+    width: 52px;
+    height: 52px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div class="logo">VALORANT CHAMPIONS TOUR</div>
+  <h1>RANDOM MATCH VIEWER</h1>
+  <p class="subtitle">Discover a random VCT match</p>
+</header>
+
+<div id="status">試合データを読み込み中...</div>
+
+<div id="result" class="card hidden">
+
+  <div class="event">
+    <div id="event"></div>
+    <div id="stage"></div>
+  </div>
+
+  <div class="teams">
+    <div class="team" id="team1"></div>
+    <div class="vs">VS</div>
+    <div class="team" id="team2"></div>
+  </div>
+
+  <div class="score">
+    <span id="score1"></span>
+    -
+    <span id="score2"></span>
+  </div>
+
+  <div class="section-title">MATCH INFORMATION</div>
+
+  <div class="info">
+    <span class="info-label">DATE</span>
+    <strong id="date"></strong>
+  </div>
+
+  <div class="info">
+    <span class="info-label">MATCH ID</span>
+    <strong id="matchId"></strong>
+  </div>
+
+  <div class="map-list">
+    <div class="section-title">MAP RESULTS</div>
+    <div id="maps"></div>
+  </div>
+
+  <div class="actions">
+    <button id="randomBtn" type="button">
+      NEXT RANDOM MATCH
+    </button>
+
+    <a id="vlrLink"
+       class="vlr-link"
+       href="#"
+       target="_blank"
+       rel="noopener noreferrer">
+      VIEW MATCH ON VLR.GG ↗
+    </a>
+  </div>
+
+</div>
+
+<footer>
+  VCT Random Match Viewer
+</footer>
+
+</div>
+
+<script>
+let matches = [];
+let lastIndex = -1;
+
+const $ = (id) => document.getElementById(id);
+
+async function loadMatches() {
+  try {
+    const response = await fetch("./matches.json");
+
+    if (!response.ok) {
+      throw new Error("matches.json の読み込みに失敗しました: " + response.status);
+    }
+
+    matches = await response.json();
+
+    if (!Array.isArray(matches) || matches.length === 0) {
+      throw new Error("試合データが空です。");
+    }
+
+    $("status").textContent =
+      matches.length.toLocaleString() + " 試合の読み込み完了";
+
+    $("randomBtn").addEventListener("click", showRandomMatch);
+
+    showRandomMatch();
+
+  } catch (error) {
+    console.error(error);
+    $("status").textContent =
+      "読み込みエラー: " + error.message +
+      " / Consoleを確認してください。";
+  }
+}
+
+function showRandomMatch() {
+  if (matches.length === 0) return;
+
+  let index;
+
+  if (matches.length === 1) {
+    index = 0;
+  } else {
+    do {
+      index = Math.floor(Math.random() * matches.length);
+    } while (index === lastIndex);
+  }
+
+  lastIndex = index;
+
+  const match = matches[index];
+
+  $("event").textContent = match.event || "Unknown Event";
+  $("stage").textContent = match.stage || "";
+
+  function renderTeam(element, name, logo) {
+    element.replaceChildren();
+
+    if (logo) {
+      const img = document.createElement("img");
+      img.className = "team-logo";
+      img.src = logo;
+      img.alt = name || "Team logo";
+      img.onerror = () => img.remove();
+      element.appendChild(img);
+    }
+
+    const label = document.createElement("div");
+    label.textContent = name || "Unknown";
+    element.appendChild(label);
+  }
+
+  renderTeam($("team1"), match.team1, match.logo1);
+  renderTeam($("team2"), match.team2, match.logo2);
+
+  $("score1").textContent = match.score1 ?? "-";
+  $("score2").textContent = match.score2 ?? "-";
+
+  $("date").textContent = match.date || "Unknown";
+  $("matchId").textContent = match.match_id || "Unknown";
+
+  const mapsContainer = $("maps");
+  mapsContainer.replaceChildren();
+
+  const maps = Array.isArray(match.maps) ? match.maps : [];
+
+  if (maps.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "map-row";
+    empty.textContent = "マップデータがありません";
+    mapsContainer.appendChild(empty);
+  }
+
+  maps.forEach((map, i) => {
+    const row = document.createElement("div");
+    row.className = "map-row";
+
+    const name = document.createElement("div");
+    name.className = "map-name";
+    name.textContent = "MAP " + (i + 1) + "  " + (map.name || "Unknown");
+
+    const score = document.createElement("div");
+    score.className = "map-score";
+    score.textContent = map.score || "-";
+
+    const winner = document.createElement("div");
+    winner.className = "map-winner";
+
+    if (map.score && map.score.includes("-")) {
+      const values = map.score.split("-").map(Number);
+
+      if (values.length === 2 && values.every(Number.isFinite)) {
+        winner.textContent =
+          values[0] === values[1] ? "DRAW" :
+          values[0] > values[1] ? match.team1 :
+          match.team2;
+      }
+    }
+
+    row.append(name, score, winner);
+    mapsContainer.appendChild(row);
+  });
+
+  const vlrUrl = match.vlr_url ||
+    (match.match_id
+      ? "https://www.vlr.gg/" + encodeURIComponent(match.match_id) + "/"
+      : "");
+
+  const link = $("vlrLink");
+
+  if (vlrUrl) {
+    link.href = vlrUrl;
+    link.classList.remove("hidden");
+  } else {
+    link.removeAttribute("href");
+    link.classList.add("hidden");
+  }
+
+  $("result").classList.remove("hidden");
+  $("status").textContent =
+    "全 " + matches.length.toLocaleString() + " 試合から抽選";
+}
+
+loadMatches();
+</script>
+
+</body>
+</html>
+
+
